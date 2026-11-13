@@ -6,7 +6,7 @@ import type {
   ComicPageLinkedData,
   Strip,
 } from "./types";
-import { headers } from "./util";
+import { generateRsc, headers } from "./util";
 
 const pad = (num: number, max: number) => String(num).padStart(max, "0");
 
@@ -181,12 +181,18 @@ export const getStripRsc = async (
   const dateFormatted = [year, pad(month, 2), pad(day, 2)].join("/");
   const pathname = `/${comic}/${dateFormatted}`;
   const canonical = `${GOCOMICS_ORIGIN}${pathname}`;
-  const response = await fetch(canonical, {
+  // it shouldn't be this hard to get opengraph data. a standard fetch
+  // request returns nothing useful because they want you to have JS
+  // enabled. GC what are you doing?
+  const response = await fetch(`${canonical}?_rsc=${generateRsc()}`, {
     method: "GET",
     headers: {
       ...headers,
-      RSC: "1",
-      "Next-Url": pathname,
+      rsc: "1",
+      "next-router-state-tree": encodeURIComponent(
+        JSON.stringify(["", {}, null, "metadata-only"]),
+      ),
+      "next-url": pathname,
     },
   });
   if (!response.ok) {
@@ -205,10 +211,8 @@ export const getStripRsc = async (
     published: [year, pad(month, 2), pad(day, 2)].join("-"),
   };
 
-  // TODO: I think the ideal solution here is actually to get the content
-  // of the `dangerouslySetInnerHtml` script tags then parse those the same
-  // way we do in `getStrip`. The below method is more limited but it's easier
-  // since the data is already provided in JSON format.
+  const meta: Record<string, string> = {};
+
   const text = await response.text();
   const events = rscToEvents(text);
   const scripts: ComicPageLinkedData[] = [];
@@ -216,6 +220,12 @@ export const getStripRsc = async (
     if (event.type !== "json" || !Array.isArray(event.value)) continue;
     for (const child of event.value) {
       if (!child) continue;
+      if (Array.isArray(child) && child[0] === "$" && child[1] === "meta") {
+        const props = child[3] as Record<string, string>;
+        const name = props.property ?? meta.name;
+        const value = props.content;
+        if (name && value) meta[name] = value;
+      }
       if (!child?.children || !Array.isArray(child.children)) continue;
       for (const innerChild of child.children) {
         if (!innerChild) continue;
@@ -242,13 +252,6 @@ export const getStripRsc = async (
           }
         }
       }
-      // if (child[1] === "title" && !!child[3]?.children) {
-      //   strip.title = child[3].children;
-      // } else if (child[1] === "meta" && child[3]?.property === "og:image") {
-      //   strip.imageUrl = child[3].content;
-      // } else if (child[1] === "link" && child[3]?.rel === "canonical") {
-      //   strip.canonicalUrl = child[3].href;
-      // }
     }
   }
 
@@ -263,6 +266,31 @@ export const getStripRsc = async (
       author: script.author.name,
       name: comic,
     };
+  }
+
+  if (strip.title === comic || !strip.title) {
+    const candidate = meta["og:title"] ?? meta["twitter:title"];
+    if (candidate) {
+      strip.title = candidate.replace(/\| GoComics$/i, "").trim();
+    }
+  }
+  if (!strip.imageUrl) {
+    const candidate = meta["og:image"] ?? meta["twitter:image"];
+    if (candidate) strip.imageUrl = candidate;
+  }
+  if (!strip.series) {
+    const match = strip.title?.match(/(.+?(?= by )) by (.+?(?= for ))/);
+    if (match?.[1]) {
+      strip.series = {
+        name: match[1],
+        author: match[2],
+      };
+    } else {
+      strip.series = {
+        name: comic,
+        author: "Unknown",
+      };
+    }
   }
 
   return strip as Strip;

@@ -119,7 +119,7 @@ app.get("/api/v1/comics/:comic/strips/:date", async (c) => {
       date: z.string().date(),
       rsc: z
         .enum(["true", "false"])
-        .default("false")
+        .default("true")
         .transform((v) => v === "true"),
     })
     .spa({

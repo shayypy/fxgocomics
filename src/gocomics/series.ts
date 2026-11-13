@@ -10,9 +10,10 @@ import { headers, parseLinkedDataScripts } from "./util";
 export const getSeries = async (name: string): Promise<Series> => {
   const canonical = `${GOCOMICS_ORIGIN}/${name}/about`;
   const response = await fetch(canonical, {
+    headers: headers,
     method: "GET",
-    headers: { ...headers, "Next-Url": `/${name}/about` },
   });
+
   if (!response.ok) {
     throw Error(
       `Bad response from GoComics: ${response.status} ${response.statusText}`,
