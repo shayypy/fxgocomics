@@ -11,7 +11,8 @@
       "**",
       "!node_modules/**/*",
       "!worker-configuration.d.ts",
-      "!.wrangler/**/*"
+      "!.wrangler/**/*",
+      "!public/**/*"
     ]
   },
   "formatter": {
@@ -22,7 +23,7 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "style": {
         "noParameterAssign": "error",
         "useAsConstAssertion": "error",
