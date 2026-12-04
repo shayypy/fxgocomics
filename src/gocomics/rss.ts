@@ -43,10 +43,10 @@ export const getCalendar = async (comic: string): Promise<Strip[]> => {
     ];
     let strip: Strip;
     try {
-      strip = await getStrip(comic, ...dateArray);
+      strip = await getStripRsc(comic, ...dateArray);
     } catch {
       try {
-        strip = await getStripRsc(comic, ...dateArray);
+        strip = await getStrip(comic, ...dateArray);
       } catch {
         break;
       }

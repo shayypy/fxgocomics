@@ -279,7 +279,7 @@ app.get(
 
     let strip: Strip;
     try {
-      strip = await getStrip(
+      strip = await getStripRsc(
         parsed.data.comic,
         parsed.data.year,
         parsed.data.month,
