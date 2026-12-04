@@ -279,12 +279,23 @@ export const getStripRsc = async (
     if (candidate) strip.imageUrl = candidate;
   }
   if (!strip.series) {
-    const match = strip.title?.match(/(.+?(?= by )) by (.+?(?= for ))/);
+    const match = strip.title?.match(
+      /(.+?(?= by )) by (.+?(?= for ))(?: for ([\w\s,]+))?/,
+    );
     if (match?.[1]) {
       strip.series = {
         name: match[1],
         author: match[2],
       };
+      const dateFallback = new Date(year, month - 1, day).toLocaleDateString(
+        "en-US",
+        {
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        },
+      );
+      strip.title = `${strip.series.name} - ${match[3] ?? dateFallback}`;
     } else {
       strip.series = {
         name: comic,
